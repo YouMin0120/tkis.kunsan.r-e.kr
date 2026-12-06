@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 학년도 동계 학생생활관 합격자 조회 및 납입고지서 출력</title>
+    <style>
+        /* =========================================
+           기본 화면 스타일 (조회 화면)
+           ========================================= */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Malgun Gothic', '맑은 고딕', '돋움', sans-serif;
+            background-color: #ffffff;
+            color: #333;
+            font-size: 13px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding-bottom: 50px;
+        }
+        .header {
+            background-color: #fdfce8;
+            padding: 12px 20px;
+            border-bottom: 1px solid #dcdcdc;
+        }
+        .header h1 {
+            font-size: 18px;
+            font-weight: normal;
+            color: #333;
+        }
+        .search-section {
+            padding: 15px 20px;
+            background-color: #f5f5f5;
+            border-bottom: 1px solid #dcdcdc;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .input-group label {
+            font-size: 13px;
+            color: #333;
+        }
+        .input-group label::before {
+            content: '• ';
+            font-weight: bold;
+        }
+        .input-group input {
+            padding: 4px 8px;
+            border: 1px solid #1a73e8;
+            font-size: 13px;
+            width: 120px;
+            height: 26px;
+        }
+        .input-group input[name="dob"] { width: 100px; }
+        
+        .btn-search {
+            padding: 4px 20px;
+            border: 1px solid #ccc;
+            background-color: #e9e9e9;
+            color: #333;
+            cursor: pointer;
+            font-size: 13px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .data-grid-wrap { padding: 10px 20px; }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            border-top: 1px solid #dcdcdc;
+        }
+        .data-table th, .data-table td {
+            border: 1px solid #dcdcdc;
+            padding: 8px 5px;
+            font-size: 13px;
+            height: 30px;
+        }
+        .data-table th {
+            background-color: #f9f9f9;
+            font-weight: normal;
+            color: #555;
+        }
+
+        .bank-info {
+            padding: 15px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .notice-wrap { padding: 0 20px 20px 20px; }
+        .notice-box {
+            border: 1px dashed #888;
+            padding: 15px;
+            height: 400px;
+            overflow-y: scroll;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #333;
+            background-color: #fff;
+        }
+        .notice-box ul { list-style: none; }
+        .notice-box li { margin-bottom: 5px; }
+        .notice-box .pink-bg { background-color: #ff66ff; color: #000; }
+        .notice-box .pink-text { color: #ff00ff; }
+        .notice-box .red-text { color: #ff0000; }
+        .notice-box .yellow-bg { background-color: #ffff00; color: #000; }
+        .notice-box .indent { padding-left: 15px; }
+        .notice-box .indent-2 { padding-left: 30px; }
+
+        .consent-section {
+            display: none; 
+            padding: 20px;
+            margin-top: 20px;
+            border-top: 2px solid #333;
+        }
+        .consent-box {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: #fafafa;
+        }
+        .consent-box h3 { font-size: 13px; margin-bottom: 10px; color: #1a73e8; }
+        .consent-box p { font-size: 12px; color: #555; margin-bottom: 5px; }
+        .checkbox-wrap { margin-top: 10px; font-weight: bold; }
+        .checkbox-wrap input { margin-right: 5px; transform: scale(1.1); vertical-align: middle; }
+        
+        .btn-agree {
+            padding: 4px 20px;
+            border: 1px solid #d95c00;
+            background-color: #ffe8d6;
+            color: #d95c00;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            height: 26px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* =========================================
+           인쇄용 고지서 스타일
+           ========================================= */
+        #receipt-section {
+            display: none; 
+            position: relative; 
+            width: 100%;
+            max-width: 190mm;
+            height: 277mm; 
+            margin: 0 auto;
+            background-color: #fff;
+            font-family: '돋움', dotum, sans-serif;
+            font-size: 11px; 
+            line-height: 1.4;
+            color: #000;
+        }
+
+        .receipt-top-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .receipt-left { width: 48%; flex-shrink: 0; }
+        .receipt-right { width: 52%; word-break: keep-all; font-size: 11px; }
+
+        .receipt-acc-info {
+            font-weight: bold;
+            font-size: 11px;
+            margin-bottom: 5px;
+        }
+        .receipt-acc-info .blue-text { color: #0000ff; }
+        
+        .r-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #000;
+            text-align: center;
+            table-layout: fixed; 
+        }
+        .r-table th, .r-table td {
+            border: 1px solid #000;
+            padding: 6px 2px;
+            height: 25px;
+        }
+        .r-table .r-title {
+            font-size: 13px;
+            font-weight: bold;
+            padding: 10px 2px;
+            white-space: nowrap; 
+        }
+        .r-table .bg-gray {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .r-table .r-small { font-size: 10px; padding: 6px 2px; }
+        .r-table .r-bold { font-weight: bold; padding: 8px 2px; }
+        .r-table .blue-text { color: #0000ff; }
+        .r-table .red-text { color: #ff0000; font-weight: bold; }
+
+        .receipt-right p { margin-bottom: 3px; }
+        .receipt-right .indent1 { padding-left: 10px; }
+        .receipt-right .indent2 { padding-left: 20px; }
+        .receipt-right .mt-5 { margin-top: 5px; }
+        .receipt-right .mt-10 { margin-top: 10px; }
+        .receipt-right .blue-text { color: #0000ff; }
+        .receipt-right .blue-bold { color: #0000ff; font-weight: bold; }
+
+        .receipt-cut-line {
+            border-top: 1px dashed #000;
+            position: relative;
+            margin: 20px 0;
+        }
+        .receipt-cut-line span {
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #fff;
+            padding: 0 10px;
+            font-size: 11px;
+        }
+
+        .r-bottom-title-box {
+            border: 2px solid #000;
+            text-align: center;
+            font-size: 15px;
+            font-weight: bold;
+            padding: 8px;
+            margin-bottom: 15px;
+        }
+        .receipt-bottom-content { font-size: 11px; }
+        .receipt-bottom-content p { margin-bottom: 3px; }
+        .receipt-bottom-content .indent1 { padding-left: 10px; }
+        .receipt-bottom-content .indent2 { padding-left: 20px; }
+        .receipt-bottom-content .blue-text { color: #0000ff; }
+        .receipt-bottom-content .red-text { color: #ff0000; }
+        
+        .receipt-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            padding-bottom: 10px;
+        }
+        .receipt-logo {
+            width: 45px;
+            height: auto;
+            mix-blend-mode: multiply; 
+        }
+        .footer-text {
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        /* =========================================
+           인쇄 전용 CSS (A4 1장 꽉 채우기)
+           ========================================= */
+        @media print {
+            @page {
+                size: A4;
+                margin: 10mm; 
+            }
+            body {
+                background-color: #fff;
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact;
+            }
+            .container { display: none !important; }
+            
+            #receipt-section {
+                display: block !important; 
+                width: 100%;
+                max-width: 100%;
+                height: 277mm; 
+                padding: 0;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>2026 학년도 동계 학생생활관 합격자 조회 및 납입고지서 출력</h1>
+        </div>
+
+        <div class="search-section">
+            <div class="input-group">
+                <label for="studentId">학번/사번</label>
+                <input type="text" id="studentId" maxlength="7">
+            </div>
+            <div class="input-group">
+                <label for="studentName">성명</label>
+                <input type="text" id="studentName">
+            </div>
+            <div class="input-group">
+                <label for="dob">생년월일(6자리)</label>
+                <input type="text" id="dob" maxlength="6">
+            </div>
+            <button class="btn-search" id="btnSearch" onclick="searchInfo()">조회</button>
+            <button class="btn-agree" id="btnAgree" onclick="submitAgreement()">개인정보 동의</button>
+        </div>
+
+        <div class="data-grid-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 20%;">학부(과)</th>
+                        <th style="width: 15%;">성명</th>
+                        <th style="width: 20%;">학번/사번</th>
+                        <th style="width: 20%;">납부금액</th>
+                        <th style="width: 25%;">입사구분</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bank-info">
+            전북은행 입금 계좌번호 : <span id="bankAccount" style="color: #d95c00;"></span>
+        </div>
+
+        <div class="notice-wrap" id="noticeWrap">
+            <div class="notice-box">
+                • 입사자 열람 안내<br>
+                - 학번/사번와 성명, 생년월일(6자리)를 입력한 후 Enter키를 치거나 조회 버튼을 클릭하세요.<br>
+                - 입사자의 경우 조회창 우측 상단의 '납입고지서 인쇄' 버튼을 클릭하여 열리는 창 상단의 프린터 모양 아이콘을 클릭합니다.<br>
+                - 클릭 후 인쇄방식 중 PDF 방식을 선택한 후에 열리는 창에 프린터를 설정하여 고지서를 출력합니다.<br>
+                • <span class="pink-bg">생활관비 입금시 본인 가상계좌 및 금액을 정확히 입력하여야 입금 처리가 됩니다. 계좌번호 또는 금액이 틀리면 오류가 발생하여 입금이 불가능합니다.</span><br>
+                • <span class="pink-text">생활관비 납부확인방법 : 입금 다음날 12시 이후에 문자로 안내됩니다.</span><br><br>
+                
+                1. 납부기간 : 2026. 12. 7(월) ~ 2026. 12. 15(화) 9일간 (은행업무 시간(09:00~16:30)내)<br>
+                <span class="indent red-text">※ 전북 및 타은행 무통장입금, 인터넷 및 폰뱅킹 등도 납부기간 은행업무 시간내에만 입금 가능</span><br>
+                <span class="indent red-text">※ 기간내 미납부시 미등록처리로 납부 없이 입사취소 처리됩니다.</span><br>
+                <span class="indent pink-bg">※ 고지서는 개별 발송하지 않으니 반드시 직접 출력하여 사용 바랍니다.</span><br>
+                <span class="indent pink-bg">※ 특별개관기간 급식(의무식)의 경우 평일 1일 3식 / 주말 1일 2식 (조식미제공) 이 제공됨</span><br>
+                
+                2. 납부방법 : 전북은행 전국 지점을 이용한 창구, 무통장 가상계좌로 입금<br>
+                <span class="indent">가. 전북은행을 이용한 생활관비 고지서 납부방법 이외</span><br>
+                <span class="indent-2">(전북 및 타은행 무통장입금, 인터넷 및 폰뱅킹 입금 등)에는</span><br>
+                <span class="indent-2">반드시 본인의 납부고지서에 표기되어 있는 전북은행 입금계좌번호로만 입금 가능</span><br>
+                <span class="indent">나. 본인에게 부여된 고유의 계좌번호 이외 절대 입금 불가</span><br>
+                <span class="indent">다. 개인별 가상계좌입금으로 타인명의(이름) 입금 가능</span><br>
+                
+                3. 입사일시 : 2026. 12. 18(금) 이후 -<br>
+                <span class="indent">퇴사일시 : 2026. 2. 5(금) 18:00 전까지 퇴사</span><br>
+                
+                6. <span class="yellow-bg">호실 선택기간 : 학생생활관에서 임의배정 후 통보</span><br>
+                <span class="indent yellow-bg">2026. 12. 17 이내 통보</span><br>
+                
+                9. 문의사항 : (070) 8065-1936<br>
+                <span class="indent-2">국립군산대학교 학생생활관</span>
+            </div>
+        </div>
+
+        <div class="consent-section" id="consentSection">
+            <div class="consent-box">
+                <h3>■ 개인정보의 수집·이용에 관한 사항</h3>
+                <p>- 수집하는 개인정보 항목: 성명, 학번(사번), 생년월일, 주소, 연락처 등</p>
+                <p>- 개인정보 수집 이용목적: 본인확인, 입사생 선발 및 생활관 운영 관리 등</p>
+                <p>- 개인정보보유 이용기간: 입사생 퇴사 시까지</p>
+                <p style="margin-top: 10px; color: #d95c00;">귀하는 개인정보 수집 및 이용에 대한 동의를 거부할 수 있으며, 동의하지 않을 경우 선발 진행이 불가능할 수 있음을 알려드립니다.</p>
+                <div class="checkbox-wrap">
+                    <label><input type="checkbox" id="consent1"> 개인정보 수집 및 이용에 동의합니다.</label>
+                </div>
+            </div>
+
+            <div class="consent-box">
+                <h3>■ 민감정보 수집 및 이용에 관한 사항</h3>
+                <p>- 수집하는 민감정보 항목: 건강정보, 장애정보 등</p>
+                <p>- 민감정보 수집 이용목적: 생활관 배정 및 복지 지원 등</p>
+                <p>- 보유 및 이용기간: 입사생 퇴사 시까지</p>
+                <p style="margin-top: 10px; color: #d95c00;">귀하는 민감정보 수집 및 이용에 대한 동의를 거부할 수 있으며, 동의하지 않을 경우 선발 진행이 불가능할 수 있음을 알려드립니다.</p>
+                <div class="checkbox-wrap">
+                    <label><input type="checkbox" id="consent2"> 민감정보 수집 및 이용에 동의합니다.</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="receipt-section">
+        
+        <div class="receipt-top-wrapper">
+            <div class="receipt-left">
+                <div class="receipt-acc-info">전북은행 입금계좌번호 : <span class="blue-text">1021030645019</span></div>
+                <table class="r-table">
+                    <tr>
+                        <td colspan="3" class="r-title">2026학년도 동계 생활관비(여(나래관)-1인실)내역서</td>
+                    </tr>
+                    <tr>
+                        <td style="width: 33.3%;">윤하미</td>
+                        <td style="width: 33.3%;">2600640</td>
+                        <td style="width: 33.4%;">여</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">사회복지학부</td>
+                    </tr>
+                    <tr>
+                        <td class="bg-gray">관 리 비</td>
+                        <td colspan="2" class="red-text">501,750원</td>
+                    </tr>
+                    <tr>
+                        <td class="bg-gray">식 비</td>
+                        <td colspan="2" class="red-text">309,200원</td>
+                    </tr>
+                    <tr>
+                        <td class="bg-gray">납 부 액</td>
+                        <td colspan="2" class="red-text" style="font-size: 14px;">810,950원</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="r-small">납부기간: <span class="blue-text">2026. 12. 7(월) ~ 2026. 12. 15(화) 9일간(은행업무시간내)</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="r-bold">국립군산대학교 학생생활관장</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="receipt-right">
+                <p>납부기간: <span class="blue-text">2026. 12. 7(월) ~ 2026. 12. 15(화) 9일간(은행업무시간내)</span></p>
+                <p>- 납부방법</p>
+                <p>가. 현금납부: 전북은행 전국 지점을 이용한 창구, 무통장 가상계좌 송금</p>
+                <p class="indent1">) 전북은행을 이용한 생활관비 고지서 납부 방법 이외</p>
+                <p class="indent2">(전북 및 타 은행 무통장입금, 인터넷 및 폰뱅킹 입금 등)에는 반드시</p>
+                <p class="indent2">본인의 납부고지서에 표기되어 있는 전북은행 입금계좌번호로만 입금</p>
+                <p class="indent2">가능하며, 타인 이름 입금 가능</p>
+                <p class="indent1">) 본인에게 부여된 고유의 계좌번호이외 절대 입금 불가</p>
+                <p class="indent1">) 개인별 계좌입금으로 타인명의(이름) 입금 가능</p>
+                <p>나. 신용카드 납부: 특별개관기간의 경우 신용카드 납부가 제한됨</p>
+                <p>▣ 지정카드: 전북카드</p>
+                <p class="mt-10">전북은행 입금계좌번호 : <span class="blue-bold">1021030645019</span></p>
+                <p class="mt-10">※ BTL(민자) 생활관 입사생은 공공요금(가스료, 상하수도, 전기료)을</p>
+                <p>&nbsp;&nbsp;&nbsp;개별부담함(입사 후 별도 납부 안내함)</p>
+                <p>※ 특별개관기간 급식(의무식)의 경우 평일 1일 3식 / 주말 1일 2식 (조식미제공) 이 제공됨</p>
+            </div>
+        </div>
+
+        <div class="receipt-cut-line"><span>자르는선</span></div>
+
+        <div class="receipt-bottom">
+            <div class="r-bottom-title-box">학생생활관 입사 안내</div>
+            <div class="receipt-bottom-content">
+                <p>납부기간 : <span class="blue-text">2026. 12. 7(월) ~ 2026. 12. 15(화) 9일간(은행업무시간내)</span></p>
+                <p>- 납부방법</p>
+                <p><strong>가. 현금납부:</strong> 전북은행 전국 지점을 이용한 창구, 무통장 가상계좌 송금</p>
+                <p class="indent1">) 전북은행을 이용한 생활관비 고지서 납부 방법 이외</p>
+                <p class="indent2">(전북 및 타 은행 무통장입금, 인터넷 및 폰뱅킹 입금 등)에는 반드시</p>
+                <p class="indent2">본인의 납부고지서에 표기되어 있는 전북은행</p>
+                <p class="indent2">입금계좌번호로만 입금 가능하며, 타인 이름 입금 가능</p>
+                <p class="indent1">) 본인에게 부여된 고유의 계좌번호이외 절대 입금 불가</p>
+                <p class="indent1">) 개인별 계좌입금으로 타인명의(이름) 입금 가능</p>
+                <p><strong>나. 신용카드 납부:</strong> 특별개관기간의 경우 신용카드 납부가 제한됨</p>
+                <p class="indent1">▣ 지정카드: 전북카드</p>
+                <p class="mt-5">전북은행 입금계좌 : <span class="blue-bold">1021030645019</span></p>
+                <p class="mt-10">· 입사일시 : 2026. 12. 18(금) 이후 -</p>
+                <p>&nbsp;&nbsp;퇴사일시 : 2026. 2. 5(금) 18:00 전까지 퇴사</p>
+                <p>· 6. 2026. 12. 17 이내 통보</p>
+                <p class="mt-5">· 생활관 비치 목록 : 책결상, 장롱, 세탁기, 침대</p>
+                <p>&nbsp;&nbsp;- 그외 침구류(격용물) 및 개인비품은 본인이 준비</p>
+                <p>&nbsp;&nbsp;- <strong>매트리스 방수커버(상금용)</strong>(※매트리스는 반드시 방수 커버를 쇠우고 사용할 것)</p>
+                <br>
+                <p>· 문의사항 : (070) 8065-1936</p>
+            </div>
+        </div>
+
+        <div class="receipt-footer">
+            <!-- 변경된 이미지 링크 적용 -->
+            <img src="https://i.namu.wiki/i/SYiBkCsOOHanWT_b_ZaTr_vQvqG6ZKW3t1BVmmSzZufBVOgShAfUORPMrb49hceQT81uH0bpGiY5U4DZ1snJQN2HbnHS4p-b4M7SdzY2j-ZEJxdCe1xMzcca7kfUE2tP-2oTR0N5csRUzpU9DuyyzA.svg" alt="국립군산대학교 로고" class="receipt-logo">
+            <div class="footer-text">국 립 군 산 대 학 교 학 생 생 활 관 장</div>
+        </div>
+
+    </div>
+
+    <script>
+        function searchInfo() {
+            const id = document.getElementById('studentId').value.trim();
+            const name = document.getElementById('studentName').value.trim();
+            const dob = document.getElementById('dob').value.trim();
+
+            if (id !== '2600640') {
+                alert('학번/사번이 잘못 입력되었습니다.');
+                document.getElementById('studentId').focus();
+                return;
+            }
+            
+            if (name !== '윤하미') {
+                alert('성명이 잘못 입력되었습니다.');
+                document.getElementById('studentName').focus();
+                return;
+            }
+
+            if (dob !== '071126') {
+                alert('생년월일이 잘못 입력되었습니다.');
+                document.getElementById('dob').focus();
+                return;
+            }
+
+            document.getElementById('tableBody').innerHTML = `
+                <tr>
+                    <td>사회복지학부</td>
+                    <td>윤하미</td>
+                    <td>2600640</td>
+                    <td>810,950원</td>
+                    <td>나래관(1호실)</td>
+                </tr>
+            `;
+            
+            document.getElementById('bankAccount').innerText = '1021030645019';
+            document.getElementById('noticeWrap').style.display = 'none';
+            document.getElementById('consentSection').style.display = 'block';
+            document.getElementById('btnAgree').style.display = 'flex';
+            document.getElementById('consentSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function submitAgreement() {
+            const consent1 = document.getElementById('consent1');
+            const consent2 = document.getElementById('consent2');
+
+            if (!consent1.checked || !consent2.checked) {
+                alert('개인정보 수집 및 이용, 민감정보 수집 및 이용에 모두 동의해주세요.');
+                return;
+            }
+            window.print();
+        }
+    </script>
+</body>
+</html>
